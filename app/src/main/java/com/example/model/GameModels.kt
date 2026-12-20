@@ -306,7 +306,8 @@ data class AppSettings(
     val itchIoApiKey: String = "",
     val autoSyncLibrary: Boolean = true,
     val lastLibrarySyncMs: Long = 0L,
-    val lastCheckedMs: Long = 0L
+    val lastCheckedMs: Long = 0L,
+    val storeUsernames: Map<StoreType, String> = emptyMap()
 ) {
     val activeSmartFilterCount: Int
         get() = (if (minReviewScore > 0) 1 else 0) +
@@ -315,6 +316,9 @@ data class AppSettings(
 
     val hasLibrarySyncConfigured: Boolean
         get() = steamProfileInput.isNotBlank() || itchIoApiKey.isNotBlank()
+
+    fun accountLabelFor(store: StoreType): String =
+        storeUsernames[store]?.takeIf { it.isNotBlank() } ?: store.displayName
 }
 
 data class BrowserSessionState(

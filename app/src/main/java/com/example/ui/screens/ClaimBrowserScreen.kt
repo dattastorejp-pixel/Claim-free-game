@@ -68,6 +68,7 @@ import com.example.model.ClaimStatus
 import com.example.model.StoreType
 import com.example.ui.components.StatusPill
 import com.example.ui.components.VerifiedDomainBadge
+import com.example.ui.util.StoreUsernameDetector
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -79,6 +80,7 @@ fun ClaimBrowserScreen(
     onNextInQueue: () -> Unit,
     onFeedback: (String) -> Unit,
     onSyncOwnedTitles: (List<String>, StoreType) -> Unit = { _, _ -> },
+    onUsernameDetected: (StoreType, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -280,6 +282,33 @@ fun ClaimBrowserScreen(
                             if (!url.isNullOrBlank()) currentUrl = url
                             canGoBack = view?.canGoBack() == true
                             CookieManager.getInstance().flush()
+                            if (view != null && !url.isNullOrBlank()) {
+                                val host = runCatching { Uri.parse(url).host.orEmpty() }.getOrDefault("")
+                                val store = StoreUsernameDetector.detectAccountStore(host)
+                                if (store != null) {
+                                    val js = StoreUsernameDetector.buildUsernameExtractorJs(store)
+                                    if (js.isNotBlank()) {
+                                        view.evaluateJavascript(js) { raw ->
+                                            val found = StoreUsernameDetector.decodeJsStringResult(raw)
+                                            if (found != null) {
+                                                onUsernameDetected(store, found)
+                                            } else {
+                                                // Retry once after SPA header hydration
+                                                view.postDelayed({
+                                                    if (webViewRef === view) {
+                                                        view.evaluateJavascript(js) { retryRaw ->
+                                                            val retryFound = StoreUsernameDetector.decodeJsStringResult(retryRaw)
+                                                            if (retryFound != null) {
+                                                                onUsernameDetected(store, retryFound)
+                                                            }
+                                                        }
+                                                    }
+                                                }, 1500L)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         override fun onReceivedSslError(

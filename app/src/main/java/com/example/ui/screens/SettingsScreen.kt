@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.background.NotificationHelper
 import com.example.model.AppThemeMode
@@ -366,6 +367,8 @@ fun SettingsScreen(
                         StoreType.PRIME
                     )
                     signInStores.forEachIndexed { idx, store ->
+                        val detectedUsername = uiState.settings.storeUsernames[store]?.takeIf { it.isNotBlank() }
+                        val displayLabel = detectedUsername ?: store.displayName
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -377,13 +380,21 @@ fun SettingsScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             ) {
                                 StoreBadgeChip(store = store)
                                 Text(
-                                    text = store.displayName,
+                                    text = displayLabel,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = if (detectedUsername != null) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                             }
                             Row(
@@ -391,13 +402,17 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "Open",
+                                    text = if (detectedUsername != null) "Signed in" else "Open",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                    contentDescription = "Sign into ${store.displayName}",
+                                    contentDescription = if (detectedUsername != null) {
+                                        "Manage ${store.displayName} account $detectedUsername"
+                                    } else {
+                                        "Sign into ${store.displayName}"
+                                    },
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )

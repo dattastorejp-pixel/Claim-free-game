@@ -390,6 +390,8 @@ class GamesRepository(
         settingsStore.setSteamSyncCredentials(profileInput, apiKey)
     suspend fun setItchIoApiKey(apiKey: String) = settingsStore.setItchIoApiKey(apiKey)
     suspend fun setAutoSyncLibrary(enabled: Boolean) = settingsStore.setAutoSyncLibrary(enabled)
+    suspend fun setStoreUsername(store: StoreType, username: String) = settingsStore.setStoreUsername(store, username)
+    suspend fun clearAllStoreUsernames() = settingsStore.clearAllStoreUsernames()
 
     suspend fun syncSteamLibrary(
         profileInputOverride: String? = null,

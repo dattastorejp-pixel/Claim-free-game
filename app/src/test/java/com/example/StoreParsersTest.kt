@@ -457,4 +457,28 @@ class StoreParsersTest {
         assertEquals(1, importedJson.size)
         assertEquals(StoreType.GOG, importedJson[0].store)
     }
+
+    @Test
+    fun detectsAndSanitizesStoreUsernames() {
+        val det = com.example.ui.util.StoreUsernameDetector
+        assertEquals(StoreType.EPIC, det.detectAccountStore("store.epicgames.com"))
+        assertEquals(StoreType.STEAM, det.detectAccountStore("steamcommunity.com"))
+        assertEquals(StoreType.GOG, det.detectAccountStore("www.gog.com"))
+        assertEquals(StoreType.ITCHIO, det.detectAccountStore("itch.io"))
+        assertEquals(StoreType.HUMBLE, det.detectAccountStore("www.humblebundle.com"))
+        assertEquals(StoreType.INDIEGALA, det.detectAccountStore("freebies.indiegala.com"))
+        assertEquals(StoreType.PRIME, det.detectAccountStore("gaming.amazon.com"))
+        assertEquals(null, det.detectAccountStore("accounts.google.com"))
+
+        assertEquals("NeonPlayer99", det.decodeJsStringResult("\"NeonPlayer99\""))
+        assertEquals("Alex", det.decodeJsStringResult("\"Hello, Alex\""))
+        assertEquals(null, det.sanitizeDetectedUsername("Sign In"))
+        assertEquals(null, det.sanitizeDetectedUsername("Hello, sign in"))
+        assertEquals(null, det.sanitizeDetectedUsername("Epic Games Store"))
+        assertEquals(null, det.decodeJsStringResult("null"))
+
+        val settings = AppSettings(storeUsernames = mapOf(StoreType.STEAM to "ValveFan"))
+        assertEquals("ValveFan", settings.accountLabelFor(StoreType.STEAM))
+        assertEquals("Epic Games Store", settings.accountLabelFor(StoreType.EPIC))
+    }
 }

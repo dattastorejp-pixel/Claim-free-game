@@ -629,11 +629,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun saveDetectedStoreUsername(store: StoreType, username: String) {
+        val clean = username.trim()
+        if (clean.isBlank()) return
+        val existing = uiState.value.settings.storeUsernames[store]
+        if (existing == clean) return
+        viewModelScope.launch {
+            repo.setStoreUsername(store, clean)
+        }
+    }
+
     fun clearBrowserCookies() {
         runCatching {
             val cookieManager = CookieManager.getInstance()
             cookieManager.removeAllCookies { cookieManager.flush() }
-            _snackbarEvents.tryEmit("Store login cookies cleared")
+            viewModelScope.launch {
+                repo.clearAllStoreUsernames()
+            }
+            _snackbarEvents.tryEmit("Store login cookies & saved usernames cleared")
         }.onFailure {
             _snackbarEvents.tryEmit("Unable to clear cookies")
         }

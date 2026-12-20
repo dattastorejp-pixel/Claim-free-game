@@ -330,7 +330,8 @@ fun FreeGamesApp(
                 onSkip = { viewModel.markCurrentBrowserOffer(ClaimStatus.SKIPPED) },
                 onNextInQueue = viewModel::stepBrowserQueueNext,
                 onFeedback = viewModel::emitMessage,
-                onSyncOwnedTitles = viewModel::importOwnedTitlesFromBrowser
+                onSyncOwnedTitles = viewModel::importOwnedTitlesFromBrowser,
+                onUsernameDetected = viewModel::saveDetectedStoreUsername
             )
         }
     }

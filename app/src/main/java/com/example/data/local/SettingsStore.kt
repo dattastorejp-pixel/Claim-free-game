@@ -51,6 +51,7 @@ class SettingsStore(private val context: Context) {
         val LAST_CHECKED_MS = longPreferencesKey("last_checked_ms")
         val NOTIFIED_IDS = stringSetPreferencesKey("notified_game_ids")
         val NOTIFIED_ENDING_SOON_KEYS = stringSetPreferencesKey("notified_ending_soon_keys")
+        val STORE_USERNAMES_JSON = stringPreferencesKey("store_usernames_json")
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -83,7 +84,8 @@ class SettingsStore(private val context: Context) {
             itchIoApiKey = prefs[Keys.ITCH_API_KEY] ?: "",
             autoSyncLibrary = prefs[Keys.AUTO_SYNC_LIBRARY] ?: true,
             lastLibrarySyncMs = prefs[Keys.LAST_LIBRARY_SYNC_MS] ?: 0L,
-            lastCheckedMs = prefs[Keys.LAST_CHECKED_MS] ?: 0L
+            lastCheckedMs = prefs[Keys.LAST_CHECKED_MS] ?: 0L,
+            storeUsernames = parseUsernamesJson(prefs[Keys.STORE_USERNAMES_JSON])
         )
     }
 
@@ -224,6 +226,53 @@ class SettingsStore(private val context: Context) {
             val updated = (prefs[Keys.NOTIFIED_ENDING_SOON_KEYS] ?: emptySet()) + keys
             prefs[Keys.NOTIFIED_ENDING_SOON_KEYS] = updated.toList().takeLast(300).toSet()
         }
+    }
+
+    suspend fun setStoreUsername(store: StoreType, username: String) {
+        val clean = username.trim().take(36)
+        context.dataStore.edit { prefs ->
+            val map = parseUsernamesJson(prefs[Keys.STORE_USERNAMES_JSON]).toMutableMap()
+            if (clean.isBlank()) {
+                map.remove(store)
+            } else {
+                map[store] = clean
+            }
+            prefs[Keys.STORE_USERNAMES_JSON] = encodeUsernamesJson(map)
+        }
+    }
+
+    suspend fun clearAllStoreUsernames() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(Keys.STORE_USERNAMES_JSON)
+        }
+    }
+
+    private fun parseUsernamesJson(raw: String?): Map<StoreType, String> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val json = org.json.JSONObject(raw)
+            buildMap {
+                val keys = json.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val value = json.optString(key).trim()
+                    val store = StoreType.fromId(key)
+                    if (store != StoreType.OTHER && value.isNotBlank()) {
+                        put(store, value)
+                    }
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun encodeUsernamesJson(map: Map<StoreType, String>): String {
+        val json = org.json.JSONObject()
+        map.forEach { (store, name) ->
+            if (store != StoreType.OTHER && name.isNotBlank()) {
+                json.put(store.id, name)
+            }
+        }
+        return json.toString()
     }
 
     private fun normalizeTag(raw: String): String {
