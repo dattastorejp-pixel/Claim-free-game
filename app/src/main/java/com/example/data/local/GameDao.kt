@@ -20,6 +20,9 @@ interface GameDao {
     @Query("DELETE FROM cached_games WHERE id NOT IN (:keepIds)")
     suspend fun deleteStaleGames(keepIds: List<String>)
 
+    @Query("DELETE FROM cached_games WHERE id = :id")
+    suspend fun deleteCachedGame(id: String)
+
     @Query("DELETE FROM cached_games")
     suspend fun clearAllCachedGames()
 

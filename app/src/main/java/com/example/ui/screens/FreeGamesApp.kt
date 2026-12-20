@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
@@ -316,6 +318,7 @@ fun FreeGamesApp(
                 onClaimInApp = { viewModel.startClaimOffer(offer) },
                 onMarkClaimed = { viewModel.markOfferStatus(offer, ClaimStatus.CLAIMED) },
                 onSkip = { viewModel.markOfferStatus(offer, ClaimStatus.SKIPPED) },
+                onMarkExpired = { viewModel.markOfferExpired(offer) },
                 onShare = { handleShare(offer) },
                 onRemind = { handleRemind(offer) },
                 onFeedback = viewModel::emitMessage
@@ -328,6 +331,7 @@ fun FreeGamesApp(
                 onClose = viewModel::closeBrowser,
                 onMarkClaimed = { viewModel.markCurrentBrowserOffer(ClaimStatus.CLAIMED) },
                 onSkip = { viewModel.markCurrentBrowserOffer(ClaimStatus.SKIPPED) },
+                onMarkExpired = viewModel::markCurrentBrowserOfferExpired,
                 onNextInQueue = viewModel::stepBrowserQueueNext,
                 onFeedback = viewModel::emitMessage,
                 onSyncOwnedTitles = viewModel::importOwnedTitlesFromBrowser,
@@ -345,6 +349,7 @@ private fun OfferDetailSheet(
     onClaimInApp: () -> Unit,
     onMarkClaimed: () -> Unit,
     onSkip: () -> Unit,
+    onMarkExpired: () -> Unit,
     onShare: () -> Unit,
     onRemind: () -> Unit,
     onFeedback: (String) -> Unit
@@ -527,7 +532,7 @@ private fun OfferDetailSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Add Reminder", color = MaterialTheme.colorScheme.tertiary, maxLines = 1)
+                    Text("Remind", color = MaterialTheme.colorScheme.tertiary, maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = onShare,
@@ -577,7 +582,7 @@ private fun OfferDetailSheet(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
                         onClick = onMarkClaimed,
@@ -586,7 +591,8 @@ private fun OfferDetailSheet(
                             .height(48.dp)
                             .testTag("sheet_mark_claimed_button"),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        contentPadding = PaddingValues(horizontal = 10.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
@@ -595,7 +601,7 @@ private fun OfferDetailSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Mark Claimed", color = MaterialTheme.colorScheme.onSurface)
+                        Text("Claimed", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     }
 
                     OutlinedButton(
@@ -604,7 +610,8 @@ private fun OfferDetailSheet(
                             .height(48.dp)
                             .testTag("sheet_skip_button"),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.SkipNext,
@@ -613,7 +620,26 @@ private fun OfferDetailSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Skip", color = MaterialTheme.colorScheme.onSurface)
+                        Text("Skip", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    }
+
+                    OutlinedButton(
+                        onClick = onMarkExpired,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("sheet_expired_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.EventBusy,
+                            contentDescription = "Mark expired and remove",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Expired", color = MaterialTheme.colorScheme.error, maxLines = 1)
                     }
                 }
             } else {

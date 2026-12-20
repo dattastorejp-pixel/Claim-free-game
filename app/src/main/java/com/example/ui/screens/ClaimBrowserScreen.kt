@@ -30,12 +30,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Sync
@@ -77,6 +79,7 @@ fun ClaimBrowserScreen(
     onClose: () -> Unit,
     onMarkClaimed: () -> Unit,
     onSkip: () -> Unit,
+    onMarkExpired: () -> Unit = {},
     onNextInQueue: () -> Unit,
     onFeedback: (String) -> Unit,
     onSyncOwnedTitles: (List<String>, StoreType) -> Unit = { _, _ -> },
@@ -366,13 +369,36 @@ fun ClaimBrowserScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedButton(
+                            onClick = onMarkExpired,
+                            modifier = Modifier
+                                .widthIn(min = 48.dp)
+                                .height(48.dp)
+                                .testTag("browser_expired_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
+                            contentPadding = PaddingValues(horizontal = if (session.isQueueMode) 10.dp else 12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.EventBusy,
+                                contentDescription = "Mark offer expired and remove",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            if (!session.isQueueMode) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Expired", color = MaterialTheme.colorScheme.error, maxLines = 1)
+                            }
+                        }
+
+                        OutlinedButton(
                             onClick = onSkip,
                             modifier = Modifier
+                                .widthIn(min = 48.dp)
                                 .height(48.dp)
                                 .testTag("browser_skip_button"),
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            contentPadding = PaddingValues(horizontal = 12.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.SkipNext,
@@ -380,8 +406,6 @@ fun ClaimBrowserScreen(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Skip", color = MaterialTheme.colorScheme.onSurface)
                         }
 
                         Button(

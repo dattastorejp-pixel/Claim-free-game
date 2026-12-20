@@ -362,6 +362,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun markCurrentBrowserOfferExpired() {
+        val session = _browserSession.value ?: return
+        val offer = session.activeOffer ?: return
+        viewModelScope.launch {
+            repo.markOfferExpired(offer)
+            _snackbarEvents.tryEmit("Removed expired offer: ${offer.title}")
+            advanceBrowserQueue(session)
+        }
+    }
+
     fun stepBrowserQueueNext() {
         val session = _browserSession.value ?: return
         advanceBrowserQueue(session)
@@ -390,6 +400,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _selectedOfferForDetail.value = null
             val verb = if (status == ClaimStatus.CLAIMED) "Marked claimed" else "Skipped"
             _snackbarEvents.tryEmit("$verb: ${offer.title}")
+        }
+    }
+
+    fun markOfferExpired(offer: FreeGameOffer) {
+        viewModelScope.launch {
+            repo.markOfferExpired(offer)
+            _selectedOfferForDetail.value = null
+            _snackbarEvents.tryEmit("Removed expired offer: ${offer.title}")
         }
     }
 

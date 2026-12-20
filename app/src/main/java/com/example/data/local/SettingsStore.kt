@@ -52,6 +52,7 @@ class SettingsStore(private val context: Context) {
         val NOTIFIED_IDS = stringSetPreferencesKey("notified_game_ids")
         val NOTIFIED_ENDING_SOON_KEYS = stringSetPreferencesKey("notified_ending_soon_keys")
         val STORE_USERNAMES_JSON = stringPreferencesKey("store_usernames_json")
+        val EXPIRED_OFFER_IDS = stringSetPreferencesKey("expired_offer_ids")
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -244,6 +245,23 @@ class SettingsStore(private val context: Context) {
     suspend fun clearAllStoreUsernames() {
         context.dataStore.edit { prefs ->
             prefs.remove(Keys.STORE_USERNAMES_JSON)
+        }
+    }
+
+    val expiredOfferIdsFlow: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        prefs[Keys.EXPIRED_OFFER_IDS] ?: emptySet()
+    }
+
+    suspend fun getExpiredOfferIds(): Set<String> {
+        return context.dataStore.data.first()[Keys.EXPIRED_OFFER_IDS] ?: emptySet()
+    }
+
+    suspend fun addExpiredOfferId(offerId: String) {
+        val clean = offerId.trim()
+        if (clean.isBlank()) return
+        context.dataStore.edit { prefs ->
+            val updated = (prefs[Keys.EXPIRED_OFFER_IDS] ?: emptySet()) + clean
+            prefs[Keys.EXPIRED_OFFER_IDS] = updated.toList().takeLast(500).toSet()
         }
     }
 

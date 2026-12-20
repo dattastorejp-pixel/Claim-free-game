@@ -72,8 +72,9 @@ class GamesRepository(
 
     val offersFlow: Flow<List<FreeGameOffer>> = combine(
         gameDao.observeCachedGames(),
-        gameDao.observeClaimHistory()
-    ) { cached, history ->
+        gameDao.observeClaimHistory(),
+        settingsStore.expiredOfferIdsFlow
+    ) { cached, history, expiredIds ->
         val historyById = history.associateBy { it.id }
         val claimedNormalizedTitles = history
             .filter { it.statusId == ClaimStatus.CLAIMED.id }
@@ -84,13 +85,15 @@ class GamesRepository(
             .map { normalizeTitle(it.title) }
             .toSet()
 
-        cached.map { entity ->
-            val record = historyById[entity.id]
-            val norm = normalizeTitle(entity.title)
-            val isClaimed = record?.statusId == ClaimStatus.CLAIMED.id || norm in claimedNormalizedTitles
-            val isSkipped = !isClaimed && (record?.statusId == ClaimStatus.SKIPPED.id || norm in skippedNormalizedTitles)
-            entity.toDomain(isClaimed = isClaimed, isSkipped = isSkipped)
-        }
+        cached
+            .filter { it.id !in expiredIds }
+            .map { entity ->
+                val record = historyById[entity.id]
+                val norm = normalizeTitle(entity.title)
+                val isClaimed = record?.statusId == ClaimStatus.CLAIMED.id || norm in claimedNormalizedTitles
+                val isSkipped = !isClaimed && (record?.statusId == ClaimStatus.SKIPPED.id || norm in skippedNormalizedTitles)
+                entity.toDomain(isClaimed = isClaimed, isSkipped = isSkipped)
+            }
     }
 
     suspend fun refreshOffers(): RefreshOutcome = withContext(Dispatchers.IO) {
@@ -172,7 +175,9 @@ class GamesRepository(
             nowMs = nowMs
         )
 
-        val entities = merged.map { it.toEntity(nowMs) }
+        val expiredIds = settingsStore.getExpiredOfferIds()
+        val freshMerged = merged.filter { it.id !in expiredIds }
+        val entities = freshMerged.map { it.toEntity(nowMs) }
         if (entities.isNotEmpty()) {
             gameDao.upsertGames(entities)
             gameDao.deleteStaleGames(entities.map { it.id })
@@ -180,7 +185,7 @@ class GamesRepository(
 
         settingsStore.setLastCheckedMs(nowMs)
 
-        val newlyDiscovered = merged.filter { offer ->
+        val newlyDiscovered = freshMerged.filter { offer ->
             offer.availability == OfferAvailability.ACTIVE &&
                 offer.category != OfferCategory.DEMO &&
                 offer.id !in previousIds &&
@@ -190,7 +195,7 @@ class GamesRepository(
         val notice = buildStatusNotice(failedFeeds, usedBlueskyFallback)
 
         RefreshOutcome(
-            totalOffers = merged.size,
+            totalOffers = freshMerged.size,
             newlyDiscovered = newlyDiscovered,
             successfulFeeds = successfulFeeds,
             enabledFeedsCount = enabledFeeds.size,
@@ -359,6 +364,11 @@ class GamesRepository(
                 monthKey = monthFormat.format(Date(nowMs))
             )
         )
+    }
+
+    suspend fun markOfferExpired(offer: FreeGameOffer) = withContext(Dispatchers.IO) {
+        settingsStore.addExpiredOfferId(offer.id)
+        gameDao.deleteCachedGame(offer.id)
     }
 
     suspend fun removeHistoryItem(id: String) = withContext(Dispatchers.IO) {

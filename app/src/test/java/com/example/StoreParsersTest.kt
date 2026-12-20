@@ -36,6 +36,7 @@ class StoreParsersTest {
             override suspend fun getCachedGameIds(): List<String> = emptyList()
             override suspend fun upsertGames(games: List<CachedGameEntity>) = Unit
             override suspend fun deleteStaleGames(keepIds: List<String>) = Unit
+            override suspend fun deleteCachedGame(id: String) = Unit
             override suspend fun clearAllCachedGames() = Unit
             override fun observeClaimHistory(): Flow<List<ClaimHistoryEntity>> = flowOf(emptyList())
             override suspend fun upsertClaimRecord(record: ClaimHistoryEntity) = Unit
