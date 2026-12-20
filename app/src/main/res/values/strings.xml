@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Free Games</string>
+    <string name="notification_channel_name">Free Game Drops</string>
+    <string name="notification_channel_desc">Alerts when new free games are ready to claim</string>
+    <string name="ending_soon_channel_name">Ending Soon Reminders</string>
+    <string name="ending_soon_channel_desc">High-priority reminders before free games expire</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_upcoming">Upcoming</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+</resources>
+

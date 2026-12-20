@@ -1,0 +1,6 @@
+{
+  "name": "Free Games",
+  "description": "Standalone Android app to track and claim free games from Epic Games Store, Steam, GOG, IndieGala, and Prime Gaming using your own browser sessions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
